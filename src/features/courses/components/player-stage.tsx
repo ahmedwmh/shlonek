@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { CrownIcon, LockIcon, PlayIcon, RotateCcwIcon, VideoOffIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ export function PlayerStage({
   priority?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lockedBy, setLockedBy] = useState<Gate>(gate);
@@ -55,6 +56,17 @@ export function PlayerStage({
       else setError(result.error);
     });
   }, [courseId, lessonId, lockedBy, playback]);
+
+  // Next.js keeps pages you navigate away from alive but hidden (React <Activity>),
+  // so a playing iframe would keep its sound. When this player is hidden (or
+  // unmounted) stop it at once and go back to the cover; play again on return.
+  useLayoutEffect(() => {
+    const frame = frameRef;
+    return () => {
+      if (frame.current) frame.current.src = "about:blank";
+      setPlayback(null);
+    };
+  }, []);
 
   // The action card's "watch" button plays this video without leaving the page.
   useEffect(() => {
@@ -75,6 +87,7 @@ export function PlayerStage({
       {playback ? (
         playback.provider === "YOUTUBE" ? (
           <iframe
+            ref={frameRef}
             src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(playback.videoId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
             title={title}
             className={frame}
@@ -84,6 +97,7 @@ export function PlayerStage({
           />
         ) : (
           <iframe
+            ref={frameRef}
             src={`https://player.vdocipher.com/v2/?otp=${encodeURIComponent(playback.otp)}&playbackInfo=${encodeURIComponent(playback.playbackInfo)}`}
             title={title}
             className={frame}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AudioLinesIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +44,9 @@ export function WatchButton({
     window.addEventListener(PLAYING_EVENT, onPlaying);
     return () => window.removeEventListener(PLAYING_EVENT, onPlaying);
   }, [playLessonId]);
+
+  // Hidden by a navigation (the player stops too): show the watch button again on return.
+  useLayoutEffect(() => () => setPlaying(false), []);
 
   if (playing) {
     return (
